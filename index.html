@@ -86,7 +86,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 1.5rem;
-      padding: 0.75rem 1.25rem;
+      padding: 0.5rem 1.25rem;
       background: var(--topbar-bg);
       backdrop-filter: blur(8px);
       border-radius: 999px;
@@ -96,10 +96,17 @@
       transition: background 0.3s ease, border-color 0.3s ease;
     }
 
-    .brand-badge {
-      font-weight: 700;
-      font-size: 0.95rem;
-      color: var(--accent);
+    .brand-logo-link {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    .brand-logo {
+      height: 40px;
+      width: auto;
+      display: block;
+      object-fit: contain;
     }
 
     .btn-theme {
@@ -540,7 +547,9 @@
 
   <!-- Barre supérieure -->
   <div class="top-bar">
-    <div class="brand-badge">CalcMoyenne</div>
+    <a href="index.html" class="brand-logo-link" title="Accueil CalcMoyenne">
+      <img src="logo.png" alt="Logo CalcMoyenne" class="brand-logo">
+    </a>
     <button type="button" class="btn-theme" id="btn-theme" title="Basculer le mode sombre" aria-label="Basculer le mode sombre">🌙</button>
   </div>
 
