@@ -14,7 +14,10 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
     :root {
-      --bg-gradient: linear-gradient(135deg, #f4f7fb 0%, #e0ecff 100%);
+      --bg-base: #f2fbf4;
+      --wave-mint-1: rgba(152, 245, 160, 0.42);
+      --wave-mint-2: rgba(152, 245, 160, 0.28);
+      --wave-plum: rgba(58, 0, 79, 0.07);
       --card-bg: #ffffff;
       --surface-subtle: #f8fafc;
       --text-main: #1e293b;
@@ -28,17 +31,20 @@
       --danger-bg: #fef2f2;
       --border: #e2e8f0;
       --input-border: #cbd5e1;
-      --topbar-bg: rgba(255, 255, 255, 0.85);
-      --topbar-border: rgba(255, 255, 255, 0.9);
+      --topbar-bg: rgba(255, 255, 255, 0.88);
+      --topbar-border: rgba(255, 255, 255, 0.92);
       --btn-sec-bg: #e2e8f0;
       --btn-sec-hover: #cbd5e1;
       --btn-sec-text: #1e293b;
-      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --shadow: 0 10px 30px rgba(58, 0, 79, 0.07);
       --radius: 16px;
     }
 
     body.dark-mode {
-      --bg-gradient: linear-gradient(135deg, #0b1120 0%, #111827 100%);
+      --bg-base: #0b1120;
+      --wave-mint-1: rgba(152, 245, 160, 0.08);
+      --wave-mint-2: rgba(152, 245, 160, 0.05);
+      --wave-plum: rgba(58, 0, 79, 0.34);
       --card-bg: #1e293b;
       --surface-subtle: #273549;
       --text-main: #f1f5f9;
@@ -57,7 +63,7 @@
       --btn-sec-bg: #334155;
       --btn-sec-hover: #475569;
       --btn-sec-text: #f1f5f9;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
     }
 
     * {
@@ -68,7 +74,7 @@
 
     body {
       font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg-gradient);
+      background-color: var(--bg-base);
       color: var(--text-main);
       line-height: 1.6;
       min-height: 100vh;
@@ -76,7 +82,72 @@
       flex-direction: column;
       align-items: center;
       padding: 2rem 1rem;
-      transition: background 0.3s ease, color 0.3s ease;
+      position: relative;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.3s ease;
+    }
+
+    /* Fond animé léger style vagues colorées (CSS pur, sans WebGL) */
+    .waves-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .waves-bg::before,
+    .waves-bg::after {
+      content: "";
+      position: absolute;
+      width: 180%;
+      height: 180%;
+      left: -40%;
+      top: -40%;
+      will-change: transform;
+    }
+
+    .waves-bg::before {
+      background:
+        radial-gradient(ellipse 65% 42% at 22% 28%, var(--wave-mint-1), transparent 70%),
+        radial-gradient(ellipse 58% 38% at 78% 68%, var(--wave-mint-2), transparent 72%),
+        radial-gradient(ellipse 52% 34% at 62% 22%, var(--wave-plum), transparent 70%);
+      filter: blur(28px);
+      animation: waveDriftA 22s ease-in-out infinite alternate;
+    }
+
+    .waves-bg::after {
+      background:
+        radial-gradient(ellipse 60% 36% at 30% 78%, var(--wave-mint-2), transparent 72%),
+        radial-gradient(ellipse 55% 40% at 82% 32%, var(--wave-mint-1), transparent 70%),
+        radial-gradient(ellipse 48% 30% at 48% 55%, var(--wave-plum), transparent 72%);
+      filter: blur(34px);
+      animation: waveDriftB 28s ease-in-out infinite alternate;
+    }
+
+    @keyframes waveDriftA {
+      0% {
+        transform: translate3d(-3%, -2%, 0) rotate(0deg);
+      }
+      100% {
+        transform: translate3d(4%, 3%, 0) rotate(3deg);
+      }
+    }
+
+    @keyframes waveDriftB {
+      0% {
+        transform: translate3d(3%, 2%, 0) rotate(0deg);
+      }
+      100% {
+        transform: translate3d(-4%, -3%, 0) rotate(-3deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .waves-bg::before,
+      .waves-bg::after {
+        animation: none;
+      }
     }
 
     /* Barre supérieure */
@@ -92,7 +163,7 @@
       backdrop-filter: blur(8px);
       border-radius: 999px;
       border: 1px solid var(--topbar-border);
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 4px 12px rgba(58, 0, 79, 0.05);
       animation: fadeDown 0.6s ease-out;
       transition: background 0.3s ease, border-color 0.3s ease;
     }
@@ -545,6 +616,9 @@
   </style>
 </head>
 <body>
+
+  <!-- Fond animé léger style vagues colorées -->
+  <div class="waves-bg" aria-hidden="true"></div>
 
   <!-- Barre supérieure -->
   <div class="top-bar">
@@ -1042,6 +1116,5 @@
       saveMessage.classList.add('show');
     });
   </script>
-<script data-goatcounter="https://lightgabon.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script></body>
+</body>
 </html>
