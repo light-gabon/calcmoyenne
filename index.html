@@ -11,6 +11,7 @@
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#2563eb">
   <title>CalcMoyenne - Calculateur de moyennes</title>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
     :root {
       --bg-gradient: linear-gradient(135deg, #f4f7fb 0%, #e0ecff 100%);
@@ -839,6 +840,10 @@
       return { erreur: null, moyennesTrimestres, moyenneGenerale };
     }
 
+    function formatNote(val) {
+      return `${val.toFixed(2).replace('.', ',')} / 20`;
+    }
+
     // Initialisation (1 trimestre, 3 matières)
     syncTrimestres();
 
@@ -872,7 +877,7 @@
         return;
       }
 
-      resultScore.textContent = `${moyenneGenerale.toFixed(2).replace('.', ',')} / 20`;
+      resultScore.textContent = formatNote(moyenneGenerale);
 
       if (moyenneGenerale >= 10) {
         resultBox.classList.add('pass');
@@ -884,7 +889,7 @@
 
       if (moyennesTrimestres.length > 1) {
         resultDetails.textContent = moyennesTrimestres
-          .map((m, idx) => `Trimestre ${idx + 1} : ${m.toFixed(2).replace('.', ',')}/20`)
+          .map((m, idx) => `Trimestre ${idx + 1} : ${formatNote(m)}`)
           .join('  •  ');
       } else {
         resultDetails.textContent = '';
@@ -896,10 +901,19 @@
       saveMessage.classList.remove('show', 'error');
 
       if (erreur) {
-        saveMessage.textContent = `⚠️ Impossible de sauvegarder : ${erreur}`;
+        saveMessage.textContent = `⚠️ Impossible de générer le PDF : ${erreur}`;
         saveMessage.classList.add('show', 'error');
         return;
       }
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        saveMessage.textContent = '⚠️ La bibliothèque PDF (jsPDF) n’a pas pu être chargée. Vérifie ta connexion internet.';
+        saveMessage.classList.add('show', 'error');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
 
       const dateDuJour = new Date().toLocaleDateString('fr-FR', {
         day: '2-digit',
@@ -907,37 +921,124 @@
         year: 'numeric'
       });
 
-      const nbTrim = moyennesTrimestres.length;
-      const lignes = [
-        '=====================================',
-        '   CALCMOYENNE - BULLETIN DE NOTES',
-        '=====================================',
-        `Date : ${dateDuJour}`,
-        `Nombre de trimestres : ${nbTrim}`,
-        '-------------------------------------'
-      ];
+      const isAdmis = moyenneGenerale >= 10;
+      const statutTexte = isAdmis ? 'Admis (>= 10/20)' : 'Non admis (< 10/20)';
 
+      // Bandeau d'en-tête bleu
+      doc.setFillColor(37, 99, 235);
+      doc.rect(0, 0, 210, 38, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(20);
+      doc.text('CalcMoyenne - Bulletin de notes', 15, 18);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(11);
+      doc.text(`Date : ${dateDuJour}   |   Trimestres : ${moyennesTrimestres.length}`, 15, 29);
+
+      // Cadre principal du bulletin
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.5);
+      doc.roundedRect(15, 48, 180, 175, 4, 4, 'S');
+
+      // Titre de la section tableau
+      doc.setTextColor(30, 41, 59);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text('Moyennes par trimestre', 22, 60);
+
+      // En-tête du tableau
+      const tableX = 22;
+      const tableY = 66;
+      const colWidths = [60, 52, 54];
+      const rowHeight = 10;
+
+      doc.setFillColor(219, 234, 254);
+      doc.rect(tableX, tableY, colWidths[0] + colWidths[1] + colWidths[2], rowHeight, 'F');
+      doc.setDrawColor(148, 163, 184);
+      doc.rect(tableX, tableY, colWidths[0] + colWidths[1] + colWidths[2], rowHeight, 'S');
+
+      doc.setTextColor(30, 58, 138);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.text('Trimestre', tableX + 4, tableY + 6.7);
+      doc.text('Moyenne', tableX + colWidths[0] + 4, tableY + 6.7);
+      doc.text('Appréciation', tableX + colWidths[0] + colWidths[1] + 4, tableY + 6.7);
+
+      // Lignes du tableau
+      let currentY = tableY + rowHeight;
       moyennesTrimestres.forEach((moy, idx) => {
-        lignes.push(`Moyenne du Trimestre ${idx + 1} : ${moy.toFixed(2).replace('.', ',')} / 20`);
+        if (idx % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(tableX, currentY, colWidths[0] + colWidths[1] + colWidths[2], rowHeight, 'F');
+        }
+        doc.setDrawColor(203, 213, 225);
+        doc.rect(tableX, currentY, colWidths[0] + colWidths[1] + colWidths[2], rowHeight, 'S');
+
+        // Séparateurs verticaux
+        doc.line(tableX + colWidths[0], currentY, tableX + colWidths[0], currentY + rowHeight);
+        doc.line(tableX + colWidths[0] + colWidths[1], currentY, tableX + colWidths[0] + colWidths[1], currentY + rowHeight);
+
+        const trimPass = moy >= 10;
+        doc.setTextColor(30, 41, 59);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text(`Trimestre ${idx + 1}`, tableX + 4, currentY + 6.6);
+
+        doc.setFont('helvetica', 'normal');
+        doc.text(formatNote(moy), tableX + colWidths[0] + 4, currentY + 6.6);
+
+        if (trimPass) {
+          doc.setTextColor(22, 163, 74);
+        } else {
+          doc.setTextColor(220, 38, 38);
+        }
+        doc.setFont('helvetica', 'bold');
+        doc.text(trimPass ? 'Moyenne atteinte' : 'Sous la moyenne', tableX + colWidths[0] + colWidths[1] + 4, currentY + 6.6);
+
+        currentY += rowHeight;
       });
 
-      lignes.push('-------------------------------------');
-      lignes.push(`Moyenne générale : ${moyenneGenerale.toFixed(2).replace('.', ',')} / 20`);
-      lignes.push(`Statut : ${moyenneGenerale >= 10 ? 'Admis (>= 10/20)' : 'Non admis (< 10/20)'}`);
-      lignes.push('=====================================');
+      // Encadré moyenne générale et statut
+      const summaryY = currentY + 14;
+      if (isAdmis) {
+        doc.setFillColor(236, 253, 245);
+        doc.setDrawColor(22, 163, 74);
+      } else {
+        doc.setFillColor(254, 242, 242);
+        doc.setDrawColor(220, 38, 38);
+      }
+      doc.setLineWidth(0.8);
+      doc.roundedRect(22, summaryY, 166, 36, 4, 4, 'FD');
 
-      const contenu = lignes.join('\n');
-      const blob = new Blob([contenu], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const lien = document.createElement('a');
-      lien.href = url;
-      lien.download = 'mes_notes.txt';
-      document.body.appendChild(lien);
-      lien.click();
-      document.body.removeChild(lien);
-      URL.revokeObjectURL(url);
+      doc.setTextColor(30, 41, 59);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text('Moyenne générale :', 28, summaryY + 13);
 
-      saveMessage.textContent = 'Notes sauvegardées dans mes_notes.txt';
+      doc.setFontSize(15);
+      doc.text(formatNote(moyenneGenerale), 82, summaryY + 13.3);
+
+      if (isAdmis) {
+        doc.setTextColor(22, 163, 74);
+      } else {
+        doc.setTextColor(220, 38, 38);
+      }
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text(`Statut : ${statutTexte}`, 28, summaryY + 26.5);
+
+      // Pied de page du document PDF
+      doc.setTextColor(100, 116, 139);
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(9.5);
+      doc.text('Généré par CalcMoyenne - Projet réalisé en 2026', 22, 214);
+
+      const fileName = 'bulletin_calcmoyenne.pdf';
+      doc.save(fileName);
+
+      saveMessage.textContent = `Bulletin enregistré dans ${fileName}`;
       saveMessage.classList.add('show');
     });
   </script>
